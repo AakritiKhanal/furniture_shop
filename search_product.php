@@ -1,0 +1,108 @@
+<?php
+include 'components/connect.php';
+
+if (isset($_COOKIE['user_id'])) {
+    $user_id = $_COOKIE['user_id'];
+} else {
+    $user_id = '';
+}
+
+include 'components/add_to_wishlist.php';
+include 'components/add_cart.php';
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Product Page</title>
+
+    <link rel="stylesheet" type="text/css" href="css/user_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet"> <!-- Optional -->
+</head>
+<body>
+
+<?php include 'components/user_header.php'; ?>
+
+<div class="banner">
+    <div class="detail">
+        <h1>Search Products</h1>
+        <p>Lorem ipsum dolor, sit amet consectetur adipisicing elit. Exercitationem,<br>
+        incidunt dicta facilis voluptates, explicabo harum cumque magni commodi omnis ipsam ea et minus nostrum suscipit?</p>
+        <span><a href="home.php">home</a><i class="bx bx-right-arrow-alt"></i>Search</span>
+    </div>
+</div>
+
+<div class="products">
+    <div class="heading">
+        <h1>Search Results</h1>
+    </div>
+    <div class="box-container">
+        <?php
+      if (isset($_POST['search_product']) || isset($_POST['search_product_btn'])) {
+    $search_products = $_POST['search_product'];
+
+    // ✅ SEARCHING ALGORITHM APPLIED HERE:
+    // SQL LIKE operator used to match product names partially (acts like a linear search through 'name')
+    $select_products = $conn->prepare("SELECT * FROM `products` WHERE name LIKE ? AND status = ?");
+    $select_products->execute(['%' . $search_products . '%', 'active']);
+
+
+            if ($select_products->rowCount() > 0) {
+                while ($fetch_products = $select_products->fetch(PDO::FETCH_ASSOC)) {
+                    $product_id = $fetch_products['id'];
+        ?>
+            <form action="" method="post" class="box <?= ($fetch_products['stock'] == 0) ? 'disabled' : ''; ?>">
+                <img src="uploaded_files/<?= $fetch_products['image']; ?>" class="image" alt="product">
+
+                <?php if ($fetch_products['stock'] > 9): ?>
+                    <span class="stock" style="color:green;">In Stock</span>
+                <?php elseif ($fetch_products['stock'] == 0): ?>
+                    <span class="stock" style="color:red;">Out of Stock</span>
+                <?php else: ?>
+                    <span class="stock" style="color:orange;">Hurry, only <?= $fetch_products['stock']; ?> left!</span>
+                <?php endif; ?>
+
+                <div class="content">
+                    <img src="images/image/shape-19.png" alt="shape">
+
+                    <div class="button">
+                        <div><h3 class="name"><?= htmlspecialchars($fetch_products['name']); ?></h3></div>
+                        <div>
+                            <button type="submit" name="add_to_cart" title="Add to Cart"><i class="bx bx-cart"></i></button>
+                            <button type="submit" name="add_to_wishlist" title="Add to Wishlist"><i class="bx bx-heart"></i></button>
+                            <a href="view_page.php?pid=<?= $fetch_products['id']; ?>" title="View Product" class="bx bxs-show"></a>
+                        </div>
+                    </div>
+
+                    <p class="price">Price Rs. <?= $fetch_products['price']; ?></p>
+                    <input type="hidden" name="product_id" value="<?= $fetch_products['id']; ?>">
+
+                    <div class="flex-btn">
+                        <a href="checkout.php?get_id=<?= $fetch_products['id']; ?>" class="btn">Buy Now</a>
+                        <input type="number" name="qty" required min="1" value="1" max="<?= min(99, $fetch_products['stock']) ?>" class="qty box" maxlength="2">
+                    </div>
+                </div>
+            </form>
+        <?php
+                }
+            } else {
+                echo '<div class="empty"><p>No products found</p></div>';
+            }
+        } else {
+            echo '<div class="empty"><p>Please search something</p></div>';
+        }
+        ?>
+    </div>
+</div>
+
+<?php include 'components/footer.php'; ?>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
+<script src="js/script.js"></script>
+<?php include 'components/alert.php'; ?>
+
+</body>
+</html>
